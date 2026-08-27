@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07101d" />
+  <meta name="description" content="WOS War Machine: live Whiteout Survival rally timing and calibration console." />
+  <title>WOS War Machine — V1</title>
+  <link rel="stylesheet" href="war-machine.css" />
+</head>
+<body>
+  <header class="wm-header">
+    <div class="wm-brand">
+      <span class="wm-brand-mark" aria-hidden="true">❄</span>
+      <div>
+        <div class="eyebrow">WOSPRED · BATTLE COMMAND</div>
+        <h1>WOS WAR MACHINE <span>V1</span></h1>
+        <p>Predict → Calibrate → Execute</p>
+      </div>
+    </div>
+    <div class="header-links">
+      <a href="index.html">Battle Predictor</a>
+      <a href="RTC.html">Rally Coordinator</a>
+    </div>
+  </header>
+
+  <main class="wm-shell">
+    <section id="alertBox" class="alert-box" role="alert" aria-live="assertive" hidden></section>
+
+    <section class="command-deck">
+      <div class="session-line">
+        <div>
+          <span class="signal-dot" id="sessionDot"></span>
+          <strong id="sessionStatus">PRE-BATTLE SETUP</strong>
+          <span id="sessionClock">No active T0</span>
+        </div>
+        <div class="qa-badge" id="qaBadge">SELF-TEST…</div>
+      </div>
+
+      <button id="startNowBtn" class="start-now" type="button">
+        <span>ENEMY CHAIN STARTED</span>
+        <strong>NOW</strong>
+      </button>
+
+      <article id="nextAction" class="next-action idle">
+        <div class="eyebrow">NEXT ACTION</div>
+        <div id="nextLeader" class="next-leader">WAITING FOR T0</div>
+        <div id="nextCountdown" class="next-countdown">--:--</div>
+        <div id="nextMeta" class="next-meta">Load a demo or finish setup, then capture the enemy chain start.</div>
+      </article>
+
+      <div class="strategy-switch" aria-label="Strategy mode">
+        <button id="defendModeBtn" class="strategy-btn active" data-strategy="defend" type="button">
+          <span>DEFAULT</span> DEFEND · HIT AFTER CHAIN
+        </button>
+        <button id="cutModeBtn" class="strategy-btn" data-strategy="cut" type="button">
+          <span>ADVANCED</span> CUT CHAIN
+        </button>
+      </div>
+
+      <div class="live-controls">
+        <button id="generateBtn" class="btn primary" type="button">GENERATE GO PLAN</button>
+        <button id="freezeBtn" class="btn freeze" type="button">FREEZE GO PLAN</button>
+        <button id="copyBtn" class="btn" type="button">COPY PLAN</button>
+        <button id="editSetupBtn" class="btn" type="button">EDIT SETUP</button>
+      </div>
+      <div id="frozenBanner" class="frozen-banner" hidden>🔒 ORDERS FROZEN — configuration changes cannot alter the approved plan.</div>
+    </section>
+
+    <section class="panel battle-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow enemy-text">PROJECTED HOSTILE IMPACTS</div>
+          <h2>Enemy Chain</h2>
+        </div>
+        <div id="enemyChainText" class="chain-text">Awaiting T0</div>
+      </div>
+      <div id="enemyImpactList" class="impact-strip empty-state">Enemy impacts appear here.</div>
+    </section>
+
+    <section class="panel execution-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow friendly-text">LAUNCH ORDER · SORTED BY LAUNCH TIME</div>
+          <h2>Counter Execution</h2>
+        </div>
+        <div id="planSummary" class="plan-summary">No active plan</div>
+      </div>
+      <div id="shiftNotice" class="shift-notice" hidden></div>
+      <div id="windowWarning" class="window-warning" hidden></div>
+      <div id="launchOrders" class="launch-orders empty-state">Capture T0 to calculate launch orders.</div>
+    </section>
+
+    <section class="panel timeline-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">RELATIVE IMPACT POSITION</div>
+          <h2>Battle Timeline</h2>
+        </div>
+        <div id="timelineRange" class="plan-summary"></div>
+      </div>
+      <div id="timeline" class="timeline empty-state">Timeline activates with the war session.</div>
+    </section>
+
+    <section id="strategySettings" class="panel compact-settings">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">ACTIVE TACTIC</div>
+          <h2>Strategy Settings</h2>
+        </div>
+      </div>
+      <div id="defendSettings" class="setting-grid">
+        <label>Safety gap
+          <select id="safetyGapPreset">
+            <option value="0">0 sec</option>
+            <option value="1">1 sec</option>
+            <option value="3">3 sec</option>
+            <option value="5">5 sec</option>
+            <option value="6">6 sec</option>
+            <option value="7">7 sec</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <label id="customSafetyWrap" hidden>Custom safety (seconds)
+          <input id="customSafetyGap" type="number" min="0" max="600" step="1" inputmode="numeric" />
+        </label>
+        <label>Friendly impact gap
+          <input id="friendlyGap" type="number" min="0" max="600" step="1" inputmode="numeric" />
+        </label>
+      </div>
+      <div id="cutSettings" class="setting-grid" hidden>
+        <label class="wide-field">Target window
+          <select id="cutWindow"></select>
+        </label>
+        <label>Post-impact entry gap
+          <input id="cutEntryGap" type="number" min="0" max="600" step="1" inputmode="numeric" />
+        </label>
+        <label>Pre-next safety margin
+          <input id="preNextMargin" type="number" min="0" max="600" step="1" inputmode="numeric" />
+        </label>
+        <label>Friendly impact gap
+          <input id="cutFriendlyGap" type="number" min="0" max="600" step="1" inputmode="numeric" />
+        </label>
+      </div>
+    </section>
+
+    <details id="setupDetails" class="setup" open>
+      <summary>
+        <span>PRE-BATTLE SETUP & CALIBRATION</span>
+        <small>Saved automatically on this device</small>
+      </summary>
+      <div class="setup-body">
+        <section class="panel setup-panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow friendly-text">PERSISTENT LIBRARY</div>
+              <h2>Friendly Rally Leaders</h2>
+            </div>
+            <button id="addFriendlyBtn" class="btn small" type="button">+ ADD LEADER</button>
+          </div>
+          <div id="friendlyRows" class="editor-list"></div>
+        </section>
+
+        <section class="panel setup-panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow enemy-text">SESSION LIBRARY</div>
+              <h2>Enemy Rallies</h2>
+            </div>
+            <button id="addEnemyBtn" class="btn small" type="button">+ ADD ENEMY</button>
+          </div>
+          <div class="setting-grid session-settings">
+            <label>Expected enemy rallies
+              <div class="inline-field">
+                <input id="enemyCount" type="number" min="1" max="30" step="1" inputmode="numeric" />
+                <button id="setEnemyCountBtn" class="btn small" type="button">SET</button>
+              </div>
+            </label>
+            <label>Rally gathering time (MM:SS)
+              <input id="gatheringDuration" class="duration-input" type="text" inputmode="numeric" placeholder="05:00" />
+            </label>
+          </div>
+          <div class="calibration-help">
+            Enter an offset directly, or enter the gathering time visible in-game and tap <strong>APPLY REMAINING</strong>. The current observation time is captured automatically.
+          </div>
+          <div id="enemyRows" class="editor-list enemy-editors"></div>
+        </section>
+
+        <section class="panel session-actions-panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">SESSION CONTROLS</div>
+              <h2>Battle Session</h2>
+            </div>
+          </div>
+          <div class="session-actions">
+            <button id="demoBtn" class="btn demo" type="button">LOAD DEMO SCENARIO</button>
+            <button id="newSessionBtn" class="btn" type="button">NEW SESSION</button>
+            <button id="resetT0Btn" class="btn" type="button">RESET T0 — NOW</button>
+            <button id="resetCalibrationBtn" class="btn" type="button">RESET CALIBRATION</button>
+          </div>
+          <p class="storage-note">New Session keeps both leader libraries. Demo Mode replaces the current libraries with deterministic test data.</p>
+        </section>
+      </div>
+    </details>
+
+    <section id="goPlanSection" class="panel go-plan-panel" hidden>
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow friendly-text">SHAREABLE ORDERS</div>
+          <h2>Counter GO Plan</h2>
+        </div>
+        <button id="copyPlanSecondary" class="btn small" type="button">COPY</button>
+      </div>
+      <textarea id="goPlanText" readonly aria-label="Generated GO plan"></textarea>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="war-machine.js"></script>
+</body>
+</html>
